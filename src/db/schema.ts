@@ -174,7 +174,7 @@ export const activityLogs = sqliteTable(
   (t) => [uniqueIndex("activity_logs_user_date_idx").on(t.userId, t.localDate)],
 );
 
-/** 7 天复盘：每个时间窗口保留最后一次生成的结果 */
+/** 7 天复盘功能已经去掉；表保留是为了不删除以前生成的分析 */
 export const weeklyReviews = sqliteTable(
   "weekly_reviews",
   {
@@ -261,6 +261,19 @@ export const bloatLogs = sqliteTable(
     updatedAt: integer("updated_at").notNull(),
   },
   (t) => [uniqueIndex("bloat_logs_user_date_idx").on(t.userId, t.localDate)],
+);
+
+/** 常吃食物体检：AI 对用户常吃的每样食物的判断（记录里的叫法 → 通用叫法、易胀气程度、替换办法），每人一份 */
+export const foodChecks = sqliteTable(
+  "food_checks",
+  {
+    id: id(),
+    userId: userId(),
+    /** 模型输出（JSON，已经过程序校验） */
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("food_checks_user_idx").on(t.userId)],
 );
 
 export const aiUsage = sqliteTable(

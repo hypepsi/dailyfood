@@ -4,16 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Wind } from "lucide-react";
-import { BLOAT_FEELS, bloatLevel, type BloatLevel } from "@/lib/bloat";
+import { BLOAT_FEELS, bloatLevel } from "@/lib/bloat";
 import { request } from "@/lib/client-api";
 import type { BloatEntry } from "@/services/bloat";
+import { BLOAT_STYLE, BloatScore, TipBox, TriggerChips } from "./BloatParts";
 import { Card } from "./Card";
-
-const LEVEL: Record<BloatLevel, { label: string; text: string; pill: string }> = {
-  low: { label: "不易胀", text: "text-accent", pill: "bg-tint text-accent" },
-  medium: { label: "可能胀", text: "text-caution", pill: "bg-caution/15 text-caution" },
-  high: { label: "容易胀", text: "text-danger", pill: "bg-danger/15 text-danger" },
-};
 
 type Props = {
   /** 今天：先显示已经估过的，再去接口补上新记的；过去某天：只显示保存过的 */
@@ -75,7 +70,7 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
 
   const rated = entries.filter((e) => e.rating);
   const worst = rated.length ? Math.max(...rated.map((e) => e.rating!.score)) : null;
-  const dayLevel = worst === null ? null : LEVEL[bloatLevel(worst)];
+  const dayLevel = worst === null ? null : BLOAT_STYLE[bloatLevel(worst)];
   // 只有新记的那一顿还没估出来时才提示，已经估过的不闪
   const pending = isToday && entries.length < mealCount;
 
@@ -134,7 +129,6 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
 
 function BloatRow({ entry }: { entry: BloatEntry }) {
   const r = entry.rating;
-  const level = r ? LEVEL[bloatLevel(r.score)] : null;
   return (
     <li className="py-3 last:pb-0">
       <div className="flex items-center gap-3">
@@ -145,29 +139,15 @@ function BloatRow({ entry }: { entry: BloatEntry }) {
           </div>
           <p className="truncate text-[13px] text-faint">{entry.title}</p>
         </div>
-        {r && level && (
-          <div className={`flex shrink-0 items-baseline gap-1.5 ${level.text}`}>
-            <span className="num text-2xl font-extrabold leading-none">{r.score}</span>
-            <span className="text-[13px] font-bold">{level.label}</span>
-          </div>
-        )}
+        {r && <BloatScore score={r.score} />}
       </div>
       {!r ? (
         <p className="mt-1.5 text-sm text-muted">这顿没估出来，过一会儿再打开首页试试。</p>
       ) : (
         <>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">{r.note}</p>
-          {r.triggers.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {r.triggers.map((t, i) => (
-                <span key={i} className="rounded-full bg-track px-2.5 py-0.5 text-xs font-medium text-ink">
-                  {t.food}
-                  <span className="text-muted"> · {t.kind}</span>
-                </span>
-              ))}
-            </div>
-          )}
-          {r.tip && <p className="mt-2 rounded-xl bg-tint px-3 py-2 text-sm leading-relaxed text-accent-deep">下次：{r.tip}</p>}
+          <TriggerChips triggers={r.triggers} />
+          {r.tip && <TipBox label="下次">{r.tip}</TipBox>}
         </>
       )}
     </li>

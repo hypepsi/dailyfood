@@ -250,6 +250,19 @@ export const bloatRatings = sqliteTable(
   (t) => [uniqueIndex("bloat_ratings_meal_idx").on(t.mealId)],
 );
 
+/** 用户自己点的：这一天实际胀不胀（0=没胀，1=有点胀，2=很胀）。用来和吃的东西对照，找个人的易胀气食物 */
+export const bloatLogs = sqliteTable(
+  "bloat_logs",
+  {
+    id: id(),
+    userId: userId(),
+    localDate: text("local_date").notNull(),
+    level: integer("level").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("bloat_logs_user_date_idx").on(t.userId, t.localDate)],
+);
+
 export const aiUsage = sqliteTable(
   "ai_usage",
   {

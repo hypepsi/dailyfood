@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Egg, Flame, History, Scale, Utensils } from "lucide-react";
+import { ChevronLeft, ChevronRight, Egg, Flame, History, Scale, Trophy, Utensils } from "lucide-react";
 import type { User } from "@/db/schema";
 import { addDays, daysBetween, formatDateCn, shortDate } from "@/lib/time";
 import { kgToJin, rollingAverage } from "@/lib/weight";
 import { getDailyTotals, getPendingDrafts } from "@/services/meals";
 import { getDailySeries, getLatestBodyFat } from "@/services/metrics";
+import { FINDINGS_MIN_DAYS } from "@/lib/bloat";
 import { ACTIVITY } from "@/lib/goals";
 import { getActivities } from "@/services/activity";
-import { getStoredBloat } from "@/services/bloat";
+import { getBloatFeel, getBloatFindings, getStoredBloat } from "@/services/bloat";
 import { getStoredGlucose, glucoseStatus } from "@/services/glucose";
 import { getDaySummary, getDeficitSummary, getEnergy, getWeightStats } from "@/services/snapshot";
 import { ActivityCard } from "./ActivityCard";
@@ -52,6 +53,15 @@ export function DayView({ user, date, today }: { user: User; date: string; today
   const activity = getActivities(user, date, date).get(date) ?? null;
   const { energy } = getEnergy(user, today);
   const glucose = glucoseStatus(day.meals, isToday, Date.now(), user.timezone);
+  const findings = getBloatFindings(user, today);
+  const topSuspect = findings.foods.find((f) => f.verdict === "suspect");
+  const bloatHint = !findings.ready
+    ? `已对照 ${findings.days} 天，满 ${FINDINGS_MIN_DAYS} 天开始找你的易胀气食物`
+    : topSuspect
+      ? `目前嫌疑最大：${topSuspect.food}`
+      : `看这 ${findings.days} 天的对照结果`;
+  // 用 7 日平均判断有没有到目标体重：单次称重会上下跳，平均到了才算真的到了
+  const reachedGoal = weight.avg7Kg !== null && goals.targetWeightKg !== null && weight.avg7Kg <= goals.targetWeightKg && ["slow", "steady", "fast"].includes(user.goalPace);
   // 热量卡片的三种颜色（目标本身不变，只是换一种说法和颜色）：
   //   绿：没超过目标
   //   黄：超过了目标，但录了手表、算上当天消耗（基础代谢 + 运动）仍然有缺口
@@ -108,6 +118,15 @@ export function DayView({ user, date, today }: { user: User; date: string; today
         <Link href="/weight" className="flex items-center gap-2.5 rounded-2xl bg-tint px-4 py-3 text-sm font-medium text-accent-deep">
           <Scale size={17} className="shrink-0 text-accent" />
           <span className="flex-1">已经 {daysSinceWeighIn} 天没称体重了，找个早上称一下</span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
+
+      {/* 提醒：到目标体重了，该换节奏了。改成「保持」或定了新目标就自动消失 */}
+      {isToday && reachedGoal && (
+        <Link href="/settings" className="flex items-center gap-2.5 rounded-2xl bg-tint px-4 py-3 text-sm font-medium text-accent-deep">
+          <Trophy size={17} className="shrink-0 text-accent" />
+          <span className="flex-1">到目标体重 {goals.targetWeightKg} kg 了。去「我的」把节奏改成「保持」，或者定一个新目标</span>
           <ChevronRight size={18} />
         </Link>
       )}
@@ -179,6 +198,9 @@ export function DayView({ user, date, today }: { user: User; date: string; today
         isToday={isToday}
         mealCount={day.meals.length}
         stored={getStoredBloat(user, date)}
+        date={date}
+        feel={getBloatFeel(user, date)}
+        hint={bloatHint}
         refreshKey={day.meals.map((m) => `${m.id}:${m.updatedAt}`).join(",")}
       />
 

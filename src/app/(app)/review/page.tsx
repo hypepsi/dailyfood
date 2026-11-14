@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { CalendarCheck, History } from "lucide-react";
 import { BigStat, Card, ProgressBar, StatRow } from "@/components/Card";
+import { BloatFindingsCard } from "@/components/BloatFindingsCard";
 import { ReviewRunner } from "@/components/ReviewRunner";
 import { ReviewView } from "@/components/ReviewView";
 import { requireUser } from "@/lib/session";
-import { shortDate } from "@/lib/time";
+import { localDate, shortDate } from "@/lib/time";
+import { getBloatFindings } from "@/services/bloat";
 import { REVIEW_DAYS, getCurrentReview, getReviewWindow, listPastReviews, reviewNumbers, reviewStatus } from "@/services/review";
 
 export default async function ReviewPage() {
@@ -16,9 +18,11 @@ export default async function ReviewPage() {
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <h1 className="page-title flex h-11 items-center justify-center">7 日 AI 综合分析</h1>
+      <h1 className="page-title flex h-11 items-center justify-center">AI 分析</h1>
 
-      <Card icon={CalendarCheck} title="记录进度">
+      <BloatFindingsCard findings={getBloatFindings(user, localDate(Date.now(), user.timezone))} />
+
+      <Card icon={CalendarCheck} title="7 日综合分析">
         <BigStat label="已记录" value={`${window.loggedDays}`} unit={`/ ${REVIEW_DAYS} 天`} tone={window.ready ? "accent" : "warn"} />
         <ProgressBar value={window.loggedDays} max={REVIEW_DAYS} over={!window.ready} />
         <StatRow

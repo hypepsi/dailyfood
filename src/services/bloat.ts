@@ -1,15 +1,21 @@
 import { createHash } from "node:crypto";
-import { inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { z } from "zod";
 import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { writeBloatRating, type BloatRating } from "@/lib/ai/bloat";
+import { analyzeBloat, type BloatDay, type BloatFindings } from "@/lib/bloat";
+import { badRequest } from "@/lib/errors";
 import { log } from "@/lib/logger";
 import { MEAL_LABELS } from "@/lib/nutrition";
-import { localParts } from "@/lib/time";
+import { addDays, isDateString, localParts } from "@/lib/time";
 import { renderGlucoseData } from "./glucose";
 import { getConfirmedMeals, type MealWithItems } from "./meals";
 
-const { bloatRatings } = schema;
+const { bloatLogs, bloatRatings, meals: mealsTable } = schema;
+
+/** 提示词里“食物叫法”这类规则变了就加一，让已经估过的重估一遍 */
+const RATING_VERSION = 2;
 
 /** 卡片上的一行：一顿饭和它的胀气估算（没估出来时 rating 为 null） */
 export type BloatEntry = { mealId: number; label: string; time: string; title: string; rating: BloatRating | null };
@@ -18,7 +24,7 @@ export type BloatEntry = { mealId: number; label: string; time: string; title: s
 export function bloatHash(meal: MealWithItems): string {
   const items = meal.items.map((i) => [i.name, i.quantity, i.weightG, i.eatenFraction, i.personal]);
   return createHash("sha1")
-    .update(JSON.stringify([meal.sharePeople, items]))
+    .update(JSON.stringify([RATING_VERSION, meal.sharePeople, items]))
     .digest("hex");
 }
 
@@ -79,4 +85,63 @@ export async function getBloatRatings(user: User, date: string): Promise<BloatEn
       }
     }),
   );
+}
+
+export const bloatFeelInput = z.object({
+  date: z.string().refine(isDateString),
+  /** 0=没胀，1=有点胀，2=很胀；null=取消 */
+  level: z.number().int().min(0).max(2).nullable(),
+});
+
+/** 用户点的“这一天实际胀不胀”。可以改、可以取消，不能记未来的日子 */
+export function setBloatFeel(user: User, input: z.infer<typeof bloatFeelInput>, now = Date.now()) {
+  if (input.date > localParts(now, user.timezone).date) throw badRequest("还没到这一天");
+  const db = getDb();
+  if (input.level === null) {
+    db.delete(bloatLogs).where(and(eq(bloatLogs.userId, user.id), eq(bloatLogs.localDate, input.date))).run();
+    return;
+  }
+  const values = { userId: user.id, localDate: input.date, level: input.level, updatedAt: now };
+  db.insert(bloatLogs).values(values).onConflictDoUpdate({ target: [bloatLogs.userId, bloatLogs.localDate], set: values }).run();
+}
+
+export function getBloatFeel(user: User, date: string): number | null {
+  const row = getDb().select().from(bloatLogs).where(and(eq(bloatLogs.userId, user.id), eq(bloatLogs.localDate, date))).get();
+  return row?.level ?? null;
+}
+
+/** 找元凶时往回看多少天 */
+const FINDINGS_WINDOW_DAYS = 60;
+
+/** 最近两个月里，点过感受、而且有估过分的饭的那些天，对照出个人的易胀气食物 */
+export function getBloatFindings(user: User, today: string): BloatFindings {
+  const db = getDb();
+  const start = addDays(today, -(FINDINGS_WINDOW_DAYS - 1));
+  const logs = db
+    .select()
+    .from(bloatLogs)
+    .where(and(eq(bloatLogs.userId, user.id), gte(bloatLogs.localDate, start), lte(bloatLogs.localDate, today)))
+    .all();
+  if (logs.length === 0) return analyzeBloat([]);
+  const rated = db
+    .select({ date: mealsTable.localDate, content: bloatRatings.content })
+    .from(bloatRatings)
+    .innerJoin(mealsTable, eq(bloatRatings.mealId, mealsTable.id))
+    .where(and(eq(mealsTable.userId, user.id), eq(mealsTable.status, "confirmed"), gte(mealsTable.localDate, start), lte(mealsTable.localDate, today)))
+    .all();
+  const byDate = new Map<string, BloatRating[]>();
+  for (const r of rated) byDate.set(r.date, [...(byDate.get(r.date) ?? []), JSON.parse(r.content) as BloatRating]);
+  const days: BloatDay[] = logs.flatMap((l) => {
+    const ratings = byDate.get(l.localDate);
+    if (!ratings) return []; // 这天的饭没估过分，没法对照
+    return [
+      {
+        date: l.localDate,
+        level: l.level,
+        foods: [...new Set(ratings.flatMap((r) => r.triggers.map((t) => t.food)))],
+        maxScore: Math.max(...ratings.map((r) => r.score)),
+      },
+    ];
+  });
+  return analyzeBloat(days);
 }

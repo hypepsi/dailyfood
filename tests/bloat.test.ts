@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeBloat } from "@/lib/ai/bloat";
-import { bloatLevel } from "@/lib/bloat";
+import { analyzeBloat, bloatLevel, type BloatDay } from "@/lib/bloat";
 import { bloatHash } from "@/services/bloat";
 import type { MealWithItems } from "@/services/meals";
 
@@ -41,5 +41,46 @@ describe("什么时候要重新估", () => {
     expect(bloatHash(meal([{ ...apple, eatenFraction: 0.5 }]))).not.toBe(base);
     expect(bloatHash(meal([{ ...apple, name: "梨" }]))).not.toBe(base);
     expect(bloatHash(meal([apple], { sharePeople: 2 }))).not.toBe(base);
+  });
+});
+
+describe("找个人的易胀气食物", () => {
+  const day = (n: number, level: number, foods: string[], maxScore = 5): BloatDay => ({ date: `2026-11-${String(n).padStart(2, "0")}`, level, foods, maxScore });
+
+  it("不满 7 天不下结论", () => {
+    const f = analyzeBloat([day(1, 1, ["苹果"]), day(2, 0, [])]);
+    expect(f.ready).toBe(false);
+    expect(f.foods).toEqual([]);
+    expect(f.suggestion).toBeNull();
+  });
+
+  it("吃了就胀、不吃就不胀的算嫌疑大，并建议先停它", () => {
+    const f = analyzeBloat([
+      day(1, 1, ["苹果", "米饭"]), day(2, 2, ["苹果"]), day(3, 1, ["苹果", "米饭"]), day(4, 0, ["米饭"]),
+      day(5, 0, ["米饭"]), day(6, 0, []), day(7, 0, ["苹果", "米饭"]), day(8, 0, ["米饭"]),
+    ]);
+    const apple = f.foods[0];
+    expect(apple).toMatchObject({ food: "苹果", verdict: "suspect", eaten: 4, eatenBloated: 3, notEaten: 4, notEatenBloated: 0 });
+    expect(f.foods.find((x) => x.food === "米饭")!.verdict).toBe("fine");
+    expect(f.suggestion).toContain("不吃苹果");
+  });
+
+  it("几乎天天吃的没法比较，建议停几天试试", () => {
+    const days = [1, 2, 3, 4, 5, 6, 7].map((n) => day(n, n % 2, ["豆浆"]));
+    const f = analyzeBloat(days);
+    expect(f.foods[0]).toMatchObject({ food: "豆浆", verdict: "daily" });
+    expect(f.suggestion).toContain("豆浆几乎天天吃");
+  });
+
+  it("只吃过一两次的不下结论；估分高的日子单独数", () => {
+    const f = analyzeBloat([day(1, 1, ["西瓜"], 8), day(2, 0, [], 8), day(3, 0, []), day(4, 0, []), day(5, 0, []), day(6, 0, []), day(7, 0, [])]);
+    expect(f.foods[0].verdict).toBe("unclear");
+    expect(f.highScore).toEqual({ days: 2, bloated: 1 });
+  });
+
+  it("一天都没胀时不乱找元凶", () => {
+    const f = analyzeBloat([1, 2, 3, 4, 5, 6, 7].map((n) => day(n, 0, n < 5 ? ["苹果"] : [])));
+    expect(f.foods.every((x) => x.verdict !== "suspect")).toBe(true);
+    expect(f.suggestion).toContain("保持");
   });
 });

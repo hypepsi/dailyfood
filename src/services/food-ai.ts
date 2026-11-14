@@ -1,9 +1,8 @@
 import { and, eq, gte, lte } from "drizzle-orm";
-import { z } from "zod";
 import { getDb, schema } from "@/db";
 import type { User } from "@/db/schema";
 import { askAboutFood, checkFrequentFoods, type FoodAnswer, type FoodVerdicts } from "@/lib/ai/food";
-import { foodCheckIsStale, mergeFrequentFoods, type FrequentFood, type RawFood } from "@/lib/frequent-foods";
+import type { RawFood } from "@/lib/frequent-foods";
 import { addDays, localDate } from "@/lib/time";
 import { getDaySummary } from "./snapshot";
 
@@ -11,14 +10,12 @@ const { foodChecks, mealItems, meals } = schema;
 
 /* ---------- 吃之前问一下 ---------- */
 
-export const foodAskInput = z.object({ text: z.string().trim().min(1).max(200) });
-
 /** kcalLeft：今天已经记的加上这一份之后，离热量目标还剩多少（负数是超了），由程序算 */
-export type FoodAskResult = { answer: FoodAnswer; kcalLeft: number };
+export type FoodAskResult = { answer: FoodAnswer; kcalLeft: number; /** 语音问的时候，听到的那句话 */ heard?: string };
 
 /** 只回答，不记录：真吃了再去拍照或手动记 */
-export async function askFood(user: User, text: string, now = Date.now()): Promise<FoodAskResult> {
-  const answer = await askAboutFood(user, text);
+export async function askFood(user: User, question: { text?: string; image?: Buffer }, now = Date.now()): Promise<FoodAskResult> {
+  const answer = await askAboutFood(user, question);
   const day = getDaySummary(user, localDate(now, user.timezone));
   return { answer, kcalLeft: Math.round(day.kcalRemaining - answer.kcal) };
 }
@@ -54,27 +51,16 @@ export function getRawFrequentFoods(user: User, today: string): RawFood[] {
     .slice(0, MAX_FOODS);
 }
 
-function stored(user: User): { verdicts: FoodVerdicts; createdAt: number } | null {
+/** AI 上次对常吃食物的判断 */
+export function loadFoodVerdicts(user: User): { verdicts: FoodVerdicts; createdAt: number } | null {
   const row = getDb().select().from(foodChecks).where(eq(foodChecks.userId, user.id)).get();
   return row ? { verdicts: JSON.parse(row.content) as FoodVerdicts, createdAt: row.createdAt } : null;
 }
 
-export type FoodCheck = { foods: FrequentFood[]; stale: boolean };
-
-/** 页面先用保存过的判断直接显示；stale 为 true 时再去接口更新 */
-export function getStoredFoodCheck(user: User, today: string, now = Date.now()): FoodCheck {
-  const raw = getRawFrequentFoods(user, today);
-  const saved = stored(user);
-  return { foods: saved ? mergeFrequentFoods(raw, saved.verdicts) : [], stale: foodCheckIsStale(raw, saved, now) };
-}
-
-/** 判断过期了（一周以上，或者常吃的东西换了不少）才调用 AI；吃了多少天每次都由程序现数 */
-export async function getFoodCheck(user: User, today: string, now = Date.now()): Promise<FoodCheck> {
-  const raw = getRawFrequentFoods(user, today);
-  const saved = stored(user);
-  if (!foodCheckIsStale(raw, saved, now)) return { foods: saved ? mergeFrequentFoods(raw, saved.verdicts) : [], stale: false };
+/** 重新问一次 AI 并保存。只在判断过期时调用（一周以上，或者常吃的东西换了不少） */
+export async function refreshFoodVerdicts(user: User, raw: RawFood[], now = Date.now()): Promise<FoodVerdicts> {
   const verdicts = await checkFrequentFoods(user, raw);
   const values = { userId: user.id, content: JSON.stringify(verdicts), createdAt: now };
   getDb().insert(foodChecks).values(values).onConflictDoUpdate({ target: foodChecks.userId, set: values }).run();
-  return { foods: mergeFrequentFoods(raw, verdicts), stale: false };
+  return verdicts;
 }

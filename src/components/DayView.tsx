@@ -8,7 +8,7 @@ import { getDailySeries, getLatestBodyFat } from "@/services/metrics";
 import { FINDINGS_MIN_DAYS } from "@/lib/bloat";
 import { ACTIVITY } from "@/lib/goals";
 import { getActivities } from "@/services/activity";
-import { getBloatFeel, getBloatFindings, getStoredBloat } from "@/services/bloat";
+import { getBloatFeel, getStoredBloat, getStoredBloatOverview } from "@/services/bloat";
 import { getStoredGlucose, glucoseStatus } from "@/services/glucose";
 import { getDaySummary, getDeficitSummary, getEnergy, getWeightStats } from "@/services/snapshot";
 import { ActivityCard } from "./ActivityCard";
@@ -53,7 +53,7 @@ export function DayView({ user, date, today }: { user: User; date: string; today
   const activity = getActivities(user, date, date).get(date) ?? null;
   const { energy } = getEnergy(user, today);
   const glucose = glucoseStatus(day.meals, isToday, Date.now(), user.timezone);
-  const findings = getBloatFindings(user, today);
+  const { findings } = getStoredBloatOverview(user, today);
   const topSuspect = findings.foods.find((f) => f.verdict === "suspect");
   const bloatHint = !findings.ready
     ? `已对照 ${findings.days} 天，满 ${FINDINGS_MIN_DAYS} 天开始找你的易胀气食物`

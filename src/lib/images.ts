@@ -45,6 +45,21 @@ export async function removeImages(...keys: (string | null | undefined)[]) {
   await Promise.all(keys.filter((k): k is string => !!k).map((k) => storage.remove(k)));
 }
 
+/** 「吃之前问一下」的照片：只整理成发给模型的图片，不保存 */
+export async function prepareFoodImage(input: Buffer): Promise<Buffer> {
+  if (input.length === 0) throw new AppError(400, "bad_image", "没有收到图片");
+  if (input.length > MAX_UPLOAD_BYTES) throw new AppError(413, "image_too_large", "图片太大了，请换一张");
+  try {
+    return await sharp(input, { limitInputPixels: 50_000_000, failOn: "error" })
+      .rotate()
+      .resize(MAIN_SIZE, MAIN_SIZE, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+  } catch {
+    throw new AppError(400, "bad_image", "无法读取这张图片，请换一张或重新拍摄");
+  }
+}
+
 /**
  * 把上传的截图整理成发给模型的图片（不落盘）。
  * 报告上是小字，保留更高的分辨率和质量。

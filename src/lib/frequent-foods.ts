@@ -4,7 +4,7 @@ import type { FoodLevel, FoodVerdicts } from "@/lib/ai/food";
 export type RawFood = { name: string; dates: string[]; quantity: string };
 
 /** 合并同一种食物以后，给用户看的一行 */
-export type FrequentFood = { food: string; days: number; level: FoodLevel; kind: string; swap: string };
+export type FrequentFood = { food: string; days: number; dates: string[]; level: FoodLevel; kind: string; swap: string };
 
 const RANK: Record<FoodLevel, number> = { low: 0, medium: 1, high: 2 };
 
@@ -23,7 +23,7 @@ export function mergeFrequentFoods(raw: RawFood[], verdicts: FoodVerdicts): Freq
     merged.set(v.food, m);
   }
   return [...merged.entries()]
-    .map(([food, m]) => ({ food, days: m.dates.size, level: m.level, kind: m.kind, swap: m.swap }))
+    .map(([food, m]) => ({ food, days: m.dates.size, dates: [...m.dates].sort(), level: m.level, kind: m.kind, swap: m.swap }))
     .sort((a, b) => RANK[b.level] - RANK[a.level] || b.days - a.days);
 }
 

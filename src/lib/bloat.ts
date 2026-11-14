@@ -18,8 +18,8 @@ export const BLOAT_FEELS = [
   { level: 2, label: "很胀" },
 ] as const;
 
-/** 找元凶用的一天：用户点的感受 + 这天各顿饭里 AI 标出的易胀气食物 */
-export type BloatDay = { date: string; level: number; foods: string[]; maxScore: number };
+/** 找元凶用的一天：用户点的感受 + 这天吃了哪些常吃的食物 */
+export type BloatDay = { date: string; level: number; foods: string[] };
 
 /** 记满这么多天才开始下结论 */
 export const FINDINGS_MIN_DAYS = 7;
@@ -42,8 +42,6 @@ export type BloatFindings = {
   bloatedDays: number;
   ready: boolean;
   foods: FoodFinding[];
-  /** 估分高（最高一顿 ≥ 7）的日子里，实际胀了几天 */
-  highScore: { days: number; bloated: number };
   /** 接下来最值得试的一件事；数据不够时为 null */
   suggestion: string | null;
 };
@@ -54,19 +52,14 @@ const ORDER = { suspect: 0, daily: 1, fine: 2, unclear: 3 } as const;
  * 把“哪天胀了”和“哪天吃了什么”对起来。全部是数数，不调用 AI：
  * 吃了某样食物的日子里胀的比例，明显高于没吃的日子，就算嫌疑大。
  * 天数少的时候结论只是线索，所以叫“嫌疑”，并且总是把天数摆出来。
+ *
+ * lowRisk 是 AI 按 FODMAP 判断问题不大的食物（鸡蛋、米饭这些）：它们天天吃很正常，
+ * 没有实际证据就当作没事，不会因为“天天吃、没法比较”被建议停掉；但真对照出问题时照样算嫌疑大。
  */
-export function analyzeBloat(input: BloatDay[]): BloatFindings {
+export function analyzeBloat(input: BloatDay[], lowRisk: ReadonlySet<string> = new Set()): BloatFindings {
   const days = input.length;
   const bloatedDays = input.filter((d) => d.level > 0).length;
-  const high = input.filter((d) => d.maxScore >= 7);
-  const base: BloatFindings = {
-    days,
-    bloatedDays,
-    ready: days >= FINDINGS_MIN_DAYS,
-    foods: [],
-    highScore: { days: high.length, bloated: high.filter((d) => d.level > 0).length },
-    suggestion: null,
-  };
+  const base: BloatFindings = { days, bloatedDays, ready: days >= FINDINGS_MIN_DAYS, foods: [], suggestion: null };
   if (!base.ready) return base;
 
   const names = [...new Set(input.flatMap((d) => d.foods))];
@@ -84,6 +77,7 @@ export function analyzeBloat(input: BloatDay[]): BloatFindings {
       if (eatenBloated >= 2 && rate - other >= 0.3) verdict = "suspect";
       else if (rate <= 0.34 || rate <= other) verdict = "fine";
     }
+    if (lowRisk.has(food) && verdict !== "suspect") verdict = "fine";
     return { food, verdict, eaten, eatenBloated, notEaten, notEatenBloated };
   });
   // 嫌疑大的排前面，其中吃了以后胀得多的更靠前；其他几类按吃的天数从多到少

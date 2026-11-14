@@ -30,8 +30,8 @@ describe("常吃食物体检", () => {
 
   it("同一种食物的不同叫法合成一行，天数取并集；容易胀的排前面", () => {
     expect(mergeFrequentFoods(raw, verdicts)).toEqual([
-      { food: "豆浆", days: 3, level: "high", kind: "低聚半乳糖", swap: "换成无乳糖奶" },
-      { food: "鸡蛋", days: 3, level: "low", kind: "其他", swap: "" },
+      { food: "豆浆", days: 3, dates: ["2026-11-01", "2026-11-02", "2026-11-03"], level: "high", kind: "低聚半乳糖", swap: "换成无乳糖奶" },
+      { food: "鸡蛋", days: 3, dates: ["2026-11-01", "2026-11-02", "2026-11-03"], level: "low", kind: "其他", swap: "" },
     ]);
   });
 

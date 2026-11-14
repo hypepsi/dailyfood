@@ -3,7 +3,7 @@ import type { User } from "@/db/schema";
 import { BLOAT_KINDS } from "@/lib/bloat";
 import { AppError, badRequest } from "@/lib/errors";
 import { log } from "@/lib/logger";
-import { callModel } from "./client";
+import { callModel, type AiContent } from "./client";
 import { FOOD_ASK, FOOD_CHECK } from "./prompts";
 
 const TRIGGERS_SCHEMA = {
@@ -68,12 +68,15 @@ export function normalizeFoodAnswer(raw: unknown): FoodAnswer | null {
   };
 }
 
-export async function askAboutFood(user: User, text: string): Promise<FoodAnswer> {
+/** 文字、照片至少给一样；照片只发给模型，不保存 */
+export async function askAboutFood(user: User, question: { text?: string; image?: Buffer }): Promise<FoodAnswer> {
+  const content: AiContent[] = [{ type: "input_text", text: question.text || "照片里的这个能吃吗？" }];
+  if (question.image) content.push({ type: "input_image", image_url: `data:image/webp;base64,${question.image.toString("base64")}`, detail: "high" });
   const output = await callModel({
     user,
     kind: "ask",
     instructions: FOOD_ASK,
-    input: [{ role: "user", content: text }],
+    input: [{ role: "user", content }],
     jsonSchema: { name: "food_answer", schema: ASK_SCHEMA },
     maxOutputTokens: 1500,
   });

@@ -45,7 +45,7 @@ describe("什么时候要重新估", () => {
 });
 
 describe("找个人的易胀气食物", () => {
-  const day = (n: number, level: number, foods: string[], maxScore = 5): BloatDay => ({ date: `2026-11-${String(n).padStart(2, "0")}`, level, foods, maxScore });
+  const day = (n: number, level: number, foods: string[]): BloatDay => ({ date: `2026-11-${String(n).padStart(2, "0")}`, level, foods });
 
   it("不满 7 天不下结论", () => {
     const f = analyzeBloat([day(1, 1, ["苹果"]), day(2, 0, [])]);
@@ -72,10 +72,21 @@ describe("找个人的易胀气食物", () => {
     expect(f.suggestion).toContain("豆浆几乎天天吃");
   });
 
-  it("只吃过一两次的不下结论；估分高的日子单独数", () => {
-    const f = analyzeBloat([day(1, 1, ["西瓜"], 8), day(2, 0, [], 8), day(3, 0, []), day(4, 0, []), day(5, 0, []), day(6, 0, []), day(7, 0, [])]);
+  it("只吃过一两次的不下结论", () => {
+    const f = analyzeBloat([day(1, 1, ["西瓜"]), day(2, 0, []), day(3, 0, []), day(4, 0, []), day(5, 0, []), day(6, 0, []), day(7, 0, [])]);
     expect(f.foods[0].verdict).toBe("unclear");
-    expect(f.highScore).toEqual({ days: 2, bloated: 1 });
+  });
+
+  it("AI 判断问题不大的食物：天天吃也不建议停，但真对照出问题照样算嫌疑大", () => {
+    const low = new Set(["鸡蛋", "米饭"]);
+    const days = [
+      day(1, 1, ["鸡蛋", "米饭"]), day(2, 1, ["鸡蛋", "米饭"]), day(3, 1, ["鸡蛋", "米饭"]), day(4, 0, ["鸡蛋"]),
+      day(5, 0, ["鸡蛋"]), day(6, 0, ["鸡蛋"]), day(7, 1, ["鸡蛋"]),
+    ];
+    const f = analyzeBloat(days, low);
+    expect(f.foods.find((x) => x.food === "鸡蛋")!.verdict).toBe("fine");
+    expect(f.foods.find((x) => x.food === "米饭")!.verdict).toBe("suspect");
+    expect(f.suggestion).toContain("不吃米饭");
   });
 
   it("一天都没胀时不乱找元凶", () => {

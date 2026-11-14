@@ -234,6 +234,22 @@ export const glucoseReviews = sqliteTable(
   (t) => [index("glucose_reviews_user_date_idx").on(t.userId, t.localDate)],
 );
 
+/** 每顿饭的胀气估算（AI 按 FODMAP 打分，按这顿饭的内容哈希缓存；删掉这顿饭时一起删掉） */
+export const bloatRatings = sqliteTable(
+  "bloat_ratings",
+  {
+    id: id(),
+    mealId: integer("meal_id")
+      .notNull()
+      .references(() => meals.id, { onDelete: "cascade" }),
+    dataHash: text("data_hash").notNull(),
+    /** 模型输出（JSON，已经过程序校验） */
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("bloat_ratings_meal_idx").on(t.mealId)],
+);
+
 export const aiUsage = sqliteTable(
   "ai_usage",
   {

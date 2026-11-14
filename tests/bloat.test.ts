@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { normalizeBloat } from "@/lib/ai/bloat";
+import { bloatLevel } from "@/lib/bloat";
+import { bloatHash } from "@/services/bloat";
+import type { MealWithItems } from "@/services/meals";
+
+const meal = (items: object[], extra: Partial<MealWithItems> = {}) =>
+  ({ id: 1, mealType: "lunch", sharePeople: 1, updatedAt: 1, items, totals: { kcal: 600, proteinG: 30, carbsG: 70, fatG: 20 }, ...extra }) as unknown as MealWithItems;
+const apple = { name: "苹果", quantity: "1 个", weightG: 200, eatenFraction: 1, personal: false };
+
+describe("胀气分数换算成三档", () => {
+  it("0~3 不易胀，4~6 可能胀，7~10 容易胀", () => {
+    expect([0, 3, 4, 6, 7, 10].map(bloatLevel)).toEqual(["low", "low", "medium", "medium", "high", "high"]);
+  });
+});
+
+describe("胀气估算结果的校验", () => {
+  const full = { score: 6, triggers: [{ food: "苹果", kind: "果糖" }], note: "一整个苹果果糖和糖醇都不少。", tip: "苹果换成一个橙子。" };
+  it("分数夹在 0~10 的整数", () => {
+    expect(normalizeBloat({ ...full, score: 14 }).score).toBe(10);
+    expect(normalizeBloat({ ...full, score: -2 }).score).toBe(0);
+    expect(normalizeBloat({ ...full, score: 5.6 }).score).toBe(6);
+  });
+  it("去掉建议开头重复的“下次”", () => {
+    expect(normalizeBloat({ ...full, tip: "下次红薯减到半个。" }).tip).toBe("红薯减到半个。");
+  });
+  it("最多三样易胀气食物", () => {
+    const t = { food: "洋葱", kind: "果聚糖" };
+    expect(normalizeBloat({ ...full, triggers: [t, t, t, t] }).triggers).toHaveLength(3);
+  });
+  it("没有说明、类别不对时拒绝", () => {
+    expect(() => normalizeBloat({ ...full, note: " " })).toThrow();
+    expect(() => normalizeBloat({ ...full, triggers: [{ food: "苹果", kind: "FODMAP" }] })).toThrow();
+  });
+});
+
+describe("什么时候要重新估", () => {
+  it("吃的东西或份量变了才重估", () => {
+    const base = bloatHash(meal([apple]));
+    expect(bloatHash(meal([apple], { updatedAt: 99 } as never))).toBe(base);
+    expect(bloatHash(meal([{ ...apple, eatenFraction: 0.5 }]))).not.toBe(base);
+    expect(bloatHash(meal([{ ...apple, name: "梨" }]))).not.toBe(base);
+    expect(bloatHash(meal([apple], { sharePeople: 2 }))).not.toBe(base);
+  });
+});

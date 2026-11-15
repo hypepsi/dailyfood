@@ -62,11 +62,19 @@ describe("把热量差换成看得见的东西", () => {
   it("到目标的进度和预计日期", () => {
     const j = (o: object) => journey({ startKg: 89.5, targetKg: 85, totalDeficit: 7700, recentDays: 7, recentDeficit: 3500, today: "2026-10-08", ...o }, addDays);
     // 一共 4.5 kg，已减 1 kg → 22%；还差 3.5 kg × 7700 ÷ 每天 500 = 54 天
-    expect(j({})).toEqual({ totalKg: 4.5, doneKg: 1, percent: 22, eta: "2026-12-01" });
-    expect(j({ recentDays: 2 })!.eta).toBeNull(); // 记录太少，不估日期
+    expect(j({})).toEqual({ totalKg: 4.5, doneKg: 1, percent: 22, perWeek: 0.45, real: null, eta: "2026-12-01", etaFrom: "estimate" });
+    expect(j({ recentDays: 2 })).toMatchObject({ eta: null, perWeek: null }); // 记录太少，不估日期
     expect(j({ recentDeficit: -300 })!.eta).toBeNull(); // 最近没有缺口，不估
     expect(j({ recentDeficit: 70 })!.eta).toBeNull(); // 太慢，超过一年，不估
     expect(j({ totalDeficit: -2000 })!.percent).toBe(0);
+    // 有真实体重：减了 3 kg → 67%，每周 0.7 kg，还差 1.5 kg → 15 天；预计日期按真实速度
+    expect(j({ currentKg: 86.5, trendPerWeek: -0.7 })).toMatchObject({ real: { doneKg: 3, percent: 67, perWeek: 0.7 }, eta: "2026-10-23", etaFrom: "real" });
+    // 体重没在降：不拿热量差去估日期
+    expect(j({ currentKg: 89, trendPerWeek: 0.2 })).toMatchObject({ real: { perWeek: -0.2 }, eta: null, etaFrom: null });
+    // 称得太少看不出速度：退回按热量差估
+    expect(j({ currentKg: 88, trendPerWeek: null })).toMatchObject({ real: { doneKg: 1.5, percent: 33, perWeek: null }, etaFrom: "estimate" });
+    // 真实体重已经到目标
+    expect(j({ currentKg: 84.8, trendPerWeek: -0.5 })).toMatchObject({ real: { percent: 100 }, eta: null });
     expect(j({ targetKg: 95 })).toBeNull(); // 目标比起点还重
   });
 });

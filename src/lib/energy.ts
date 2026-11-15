@@ -121,24 +121,52 @@ export type Journey = {
   doneKg: number;
   /** 0~100 */
   percent: number;
-  /** 照最近的速度，预计哪天到目标；数据太少或没有缺口时为 null */
+  /** 按最近 7 天的热量差推算的速度，每周减多少公斤（负数是在涨）；记录太少为 null */
+  perWeek: number | null;
+  /** 按真实体重算的进度和速度；起点之后没再称过体重时为 null */
+  real: { doneKg: number; percent: number; perWeek: number | null } | null;
+  /** 预计哪天到目标；数据太少、没在减、或已经到了时为 null */
   eta: string | null;
+  /** 预计日期是按哪个速度算的 */
+  etaFrom: "real" | "estimate" | null;
 };
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const pct = (done: number, total: number) => Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+
 /**
- * 到目标体重的进度，按累计热量差推算。
- * 预计日期只在最近 7 天里有 5 天以上的记录、且平均每天确实有缺口时才给；最远只估一年。
+ * 到目标体重的进度，两套数一起给：
+ * - 推算：按累计热量差换算（7700 kcal ≈ 1 kg）；
+ * - 实际：按真实体重（currentKg 传最近 7 天的平均，trendPerWeek 传体重的趋势，负数是在降）。
+ * 预计日期优先按真实体重的速度；体重称得太少看不出速度时，才退回按热量差估。
+ * 按热量差估只在最近 7 天里有 5 天以上的记录时才给；最远只估一年。
  */
-export function journey(input: { startKg: number; targetKg: number; totalDeficit: number; recentDays: number; recentDeficit: number; today: string }, addDays: (d: string, n: number) => string): Journey | null {
+export function journey(
+  input: { startKg: number; targetKg: number; totalDeficit: number; recentDays: number; recentDeficit: number; today: string; currentKg?: number | null; trendPerWeek?: number | null },
+  addDays: (d: string, n: number) => string,
+): Journey | null {
   const totalKg = Math.round((input.startKg - input.targetKg) * 10) / 10;
   if (totalKg <= 0) return null;
-  const doneKg = Math.round((input.totalDeficit / KCAL_PER_KG) * 100) / 100;
-  const percent = Math.max(0, Math.min(100, Math.round((doneKg / totalKg) * 100)));
+  const doneKg = round2(input.totalDeficit / KCAL_PER_KG);
+  const perDay = input.recentDays >= 5 ? input.recentDeficit / input.recentDays : null;
+  const perWeek = perDay === null ? null : round2((perDay * 7) / KCAL_PER_KG);
+
+  const real =
+    input.currentKg == null
+      ? null
+      : { doneKg: round2(input.startKg - input.currentKg), percent: pct(input.startKg - input.currentKg, totalKg), perWeek: input.trendPerWeek == null ? null : round2(-input.trendPerWeek) };
+
   let eta: string | null = null;
-  const perDay = input.recentDays >= 5 ? input.recentDeficit / input.recentDays : 0;
-  if (perDay > 0 && doneKg < totalKg) {
-    const daysLeft = Math.ceil(((totalKg - doneKg) * KCAL_PER_KG) / perDay);
-    if (daysLeft <= 365) eta = addDays(input.today, daysLeft);
+  let etaFrom: Journey["etaFrom"] = null;
+  const within = (daysLeft: number) => (daysLeft <= 365 ? addDays(input.today, daysLeft) : null);
+  if (real && real.perWeek !== null) {
+    // 有真实速度就只信它：体重没在降时，不拿热量差去估一个日期出来
+    const leftKg = totalKg - real.doneKg;
+    if (real.perWeek > 0 && leftKg > 0) eta = within(Math.ceil(round2((leftKg * 7) / real.perWeek)));
+    if (eta) etaFrom = "real";
+  } else if (perDay !== null && perDay > 0 && doneKg < totalKg) {
+    eta = within(Math.ceil(((totalKg - doneKg) * KCAL_PER_KG) / perDay));
+    if (eta) etaFrom = "estimate";
   }
-  return { totalKg, doneKg, percent, eta };
+  return { totalKg, doneKg, percent: pct(doneKg, totalKg), perWeek, real, eta, etaFrom };
 }

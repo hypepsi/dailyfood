@@ -104,6 +104,7 @@ export function getDeficitSummary(user: User, date: string, now = Date.now()) {
   const week = logged.filter((d) => d.date >= weekStart);
   const sum = (days: DeficitDay[]) => days.reduce((s, d) => s + d.deficit, 0);
   const startWeight = getDailySeries(user, "weightKg").at(0) ?? null;
+  const weightNow = getWeightStats(user, date);
 
   return {
     day,
@@ -127,7 +128,20 @@ export function getDeficitSummary(user: User, date: string, now = Date.now()) {
     /** 到目标体重的进度：起点是第一次称的体重 */
     journey:
       startWeight && user.targetWeightKg
-        ? journey({ startKg: startWeight.value, targetKg: user.targetWeightKg, totalDeficit: sum(logged), recentDays: week.length, recentDeficit: sum(week), today: local.date }, addDays)
+        ? journey(
+            {
+              startKg: startWeight.value,
+              targetKg: user.targetWeightKg,
+              totalDeficit: sum(logged),
+              recentDays: week.length,
+              recentDeficit: sum(week),
+              today: local.date,
+              // 真实进度：起点之后又称过体重才有。用 7 天平均，单次称重上下波动太大
+              currentKg: weightNow.latestDate && weightNow.latestDate > startWeight.date ? (weightNow.avg7Kg ?? weightNow.latestKg) : null,
+              trendPerWeek: weightNow.trend30PerWeek,
+            },
+            addDays,
+          )
         : null,
   };
 }

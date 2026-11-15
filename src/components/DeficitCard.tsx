@@ -26,6 +26,29 @@ function fatText(deficit: number): string {
   return g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g} g`;
 }
 
+const kg = (n: number) => `${Math.abs(n).toFixed(1)} kg`;
+
+/** 进度条的一行：实际一条、推算一条，颜色不同 */
+function JourneyBar({ label, basis, doneKg, percent, perWeek, bar, tone }: { label: string; basis: string; doneKg: number; percent: number; perWeek: number | null; bar: string; tone: string }) {
+  return (
+    <div>
+      <div className="flex items-baseline gap-2 text-[13px]">
+        <span className={`font-bold ${tone}`}>{label}</span>
+        <span className="text-faint">{basis}</span>
+        <span className="num ml-auto text-right text-muted">
+          <b className="text-ink">
+            {doneKg >= 0 ? "减了" : "涨了"} {kg(doneKg)}
+          </b>
+          {perWeek !== null && ` · 每周 ${perWeek >= 0 ? "−" : "+"}${kg(perWeek)}`}
+        </span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-track">
+        <div className={`bar-fill h-full rounded-full ${bar}`} style={{ width: `${Math.max(percent, 2)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 /** 成就卡片：今天的热量差、所在档位，以及累计下来相当于多少脂肪 */
 export function DeficitCard({ summary, isToday }: { summary: DeficitSummary | null; isToday: boolean }) {
   if (!summary) {
@@ -133,18 +156,29 @@ export function DeficitCard({ summary, isToday }: { summary: DeficitSummary | nu
             )}
           </p>
 
-          {/* 到目标体重的路走了多远 */}
+          {/* 到目标体重的路走了多远：真实体重和按热量差推算的，两条一起看 */}
           {losing && journey && (
             <div>
               <p className="flex items-start gap-2 text-sm leading-relaxed">
                 <Flag size={17} className="mt-0.5 shrink-0 text-accent" />
                 <span>
-                  到目标要减 {journey.totalKg} kg，已经走了 <b className="text-accent-deep">{journey.percent}%</b>
-                  {journey.eta && <>，照最近的速度 {etaText(journey.eta)}能到</>}
+                  到目标要减 {journey.totalKg} kg
+                  {journey.real?.percent === 100 ? (
+                    <>
+                      ，<b className="text-accent-deep">体重已经到了</b>
+                    </>
+                  ) : (
+                    journey.eta && (
+                      <>
+                        ，照{journey.etaFrom === "real" ? "体重下降" : "最近热量差"}的速度 {etaText(journey.eta)}能到
+                      </>
+                    )
+                  )}
                 </span>
               </p>
-              <div className="ml-[25px] mt-1.5 h-2 overflow-hidden rounded-full bg-track">
-                <div className="bar-fill h-full rounded-full bg-accent" style={{ width: `${Math.max(journey.percent, 2)}%` }} />
+              <div className="ml-[25px] mt-2 space-y-2.5">
+                {journey.real && <JourneyBar label="实际" basis="按体重" doneKg={journey.real.doneKg} percent={journey.real.percent} perWeek={journey.real.perWeek} bar="bg-accent" tone="text-accent-deep" />}
+                <JourneyBar label="推算" basis="按热量差" doneKg={journey.doneKg} percent={journey.percent} perWeek={journey.perWeek} bar="bg-estimate" tone="text-estimate" />
               </div>
             </div>
           )}
@@ -155,7 +189,7 @@ export function DeficitCard({ summary, isToday }: { summary: DeficitSummary | nu
               已经连续记录 <b>{streak} 天</b>
             </p>
           )}
-          <p className="text-xs text-faint">按记录的热量差推算，实际以体重为准</p>
+          <p className="text-xs leading-relaxed text-faint">{journey?.real ? "实际按最近 7 天的平均体重，速度看最近 30 天；推算按记录的热量差。两个对不上很正常：体重里有水分的变化，饮食也可能漏记。" : "按记录的热量差推算，实际以体重为准"}</p>
         </div>
       )}
     </Card>

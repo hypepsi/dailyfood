@@ -13,7 +13,7 @@ function verdictOf(f: SuspectFood): { label: string; tone: string } {
   if (v === "suspect") return { label: "嫌疑大", tone: "text-danger" };
   if (v === "fine") return { label: "不像是它", tone: "text-accent" };
   if (v === "daily") return { label: "天天吃，没法比", tone: "text-caution" };
-  return { label: `估计${BLOAT_STYLE[f.level].label}`, tone: BLOAT_STYLE[f.level].text };
+  return { label: BLOAT_STYLE[f.level].label, tone: BLOAT_STYLE[f.level].text };
 }
 
 function FoodRow({ f }: { f: SuspectFood }) {

@@ -81,10 +81,10 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
       aside={dayLevel && <span className={`rounded-full px-2.5 py-1 text-[13px] font-bold ${dayLevel.pill}`}>{dayLevel.label}</span>}
     >
       {mealCount === 0 && isToday ? (
-        <p className="text-sm leading-relaxed text-muted">每记一顿饭，会按 FODMAP 估一下这顿吃完容不容易胀气。</p>
+        <p className="text-sm leading-relaxed text-muted">每记一顿饭，会按 FODMAP 给这顿打一个胀气分：0~3 不胀，4~6 有点胀，7~10 很胀。</p>
       ) : (
         <>
-          {(isToday || entries.length > 0) && <p className="text-[13px] text-muted">按 FODMAP 估算，0~10 分，越高越容易胀气</p>}
+          {(isToday || entries.length > 0) && <p className="text-[13px] text-muted">按 FODMAP 打分：0~3 不胀 · 4~6 有点胀 · 7~10 很胀</p>}
           {entries.length > 0 && (
             <ul className="mt-2 divide-y divide-line">
               {entries.map((e) => (

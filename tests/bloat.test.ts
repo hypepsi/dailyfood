@@ -9,7 +9,7 @@ const meal = (items: object[], extra: Partial<MealWithItems> = {}) =>
 const apple = { name: "苹果", quantity: "1 个", weightG: 200, eatenFraction: 1, personal: false };
 
 describe("胀气分数换算成三档", () => {
-  it("0~3 不易胀，4~6 可能胀，7~10 容易胀", () => {
+  it("0~3 不胀，4~6 有点胀，7~10 很胀", () => {
     expect([0, 3, 4, 6, 7, 10].map(bloatLevel)).toEqual(["low", "low", "medium", "medium", "high", "high"]);
   });
 });

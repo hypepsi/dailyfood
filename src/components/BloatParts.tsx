@@ -2,9 +2,9 @@ import { bloatLevel, type BloatLevel } from "@/lib/bloat";
 
 /** 胀气三档的颜色和说法；胀气卡片、吃之前问一下、常吃的食物共用 */
 export const BLOAT_STYLE: Record<BloatLevel, { label: string; text: string; pill: string }> = {
-  low: { label: "不易胀", text: "text-accent", pill: "bg-tint text-accent" },
-  medium: { label: "可能胀", text: "text-caution", pill: "bg-caution/15 text-caution" },
-  high: { label: "容易胀", text: "text-danger", pill: "bg-danger/15 text-danger" },
+  low: { label: "不胀", text: "text-accent", pill: "bg-tint text-accent" },
+  medium: { label: "有点胀", text: "text-caution", pill: "bg-caution/15 text-caution" },
+  high: { label: "很胀", text: "text-danger", pill: "bg-danger/15 text-danger" },
 };
 
 /** 大号分数 + 档位 */

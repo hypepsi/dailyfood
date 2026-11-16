@@ -8,7 +8,7 @@ import { getDailySeries, getLatestBodyFat } from "@/services/metrics";
 import { FINDINGS_MIN_DAYS } from "@/lib/bloat";
 import { ACTIVITY } from "@/lib/goals";
 import { getActivities } from "@/services/activity";
-import { getBloatFeel, getStoredBloat, getStoredBloatOverview } from "@/services/bloat";
+import { countChangedBloat, getBloatFeel, getStoredBloat, getStoredBloatOverview } from "@/services/bloat";
 import { getStoredGlucose, glucoseStatus } from "@/services/glucose";
 import { getDaySummary, getDeficitSummary, getEnergy, getWeightStats } from "@/services/snapshot";
 import { ActivityCard } from "./ActivityCard";
@@ -38,6 +38,8 @@ function agoLabel(days: number): string {
 export function DayView({ user, date, today }: { user: User; date: string; today: string }) {
   const isToday = date === today;
   const day = getDaySummary(user, date);
+  /** 当天的饭有没有新增、改动：变了，胀气卡片就要重新估 */
+  const mealsKey = day.meals.map((m) => `${m.id}:${m.updatedAt}`).join(",");
   const { totals, goals } = day;
   const over = day.kcalRemaining < 0;
   const proteinDone = day.proteinRemaining <= 0;
@@ -194,14 +196,16 @@ export function DayView({ user, date, today }: { user: User; date: string; today
       />
 
       <BloatCard
-        key={`bloat:${date}`}
+        // 记了新的、改了哪顿都重新装一次：改过的那顿旧分数马上撤掉，等新的估出来
+        key={`bloat:${date}:${mealsKey}`}
         isToday={isToday}
         mealCount={day.meals.length}
         stored={getStoredBloat(user, date)}
+        changed={countChangedBloat(user, date)}
         date={date}
         feel={getBloatFeel(user, date)}
         hint={bloatHint}
-        refreshKey={day.meals.map((m) => `${m.id}:${m.updatedAt}`).join(",")}
+        refreshKey={mealsKey}
       />
 
       <ActivityCard

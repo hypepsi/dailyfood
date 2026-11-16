@@ -16,6 +16,8 @@ type Props = {
   /** 当天确认过的饭有几顿，用来判断还有没有在估的 */
   mealCount: number;
   stored: BloatEntry[];
+  /** 估过以后又被改了的饭有几顿（旧分数已经不显示了，要去重估） */
+  changed: number;
   refreshKey: string;
   date: string;
   /** 用户点过的这一天实际胀不胀（0 没胀 / 1 有点胀 / 2 很胀），没点过是 null */
@@ -28,7 +30,7 @@ type Props = {
 const FEEL_ON = ["bg-tint text-accent ring-1 ring-accent", "bg-caution/15 text-caution ring-1 ring-caution", "bg-danger/15 text-danger ring-1 ring-danger"];
 
 /** 胀气卡片：每记一顿饭，AI 按 FODMAP 估一个 0~10 的胀气值 */
-export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, hint }: Props) {
+export function BloatCard({ isToday, mealCount, stored, changed, refreshKey, date, feel, hint }: Props) {
   const router = useRouter();
   const [entries, setEntries] = useState<BloatEntry[]>(stored);
   const [loading, setLoading] = useState(false);
@@ -52,11 +54,12 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
   }
 
   useEffect(() => {
-    if (!isToday || mealCount === 0) return;
+    // 今天：有饭就去补上没估的；过去某天：只有改过的饭才去重估
+    if (isToday ? mealCount === 0 : changed === 0) return;
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    fetch("/api/bloat")
+    fetch(`/api/bloat?date=${date}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => !cancelled && setEntries(d.entries ?? []))
       .catch(() => !cancelled && setFailed(true))
@@ -64,15 +67,15 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
     return () => {
       cancelled = true;
     };
-  }, [isToday, mealCount, refreshKey]);
+  }, [isToday, mealCount, changed, date, refreshKey]);
 
   if (!isToday && mealCount === 0) return null;
 
   const rated = entries.filter((e) => e.rating);
   const worst = rated.length ? Math.max(...rated.map((e) => e.rating!.score)) : null;
   const dayLevel = worst === null ? null : BLOAT_STYLE[bloatLevel(worst)];
-  // 只有新记的那一顿还没估出来时才提示，已经估过的不闪
-  const pending = isToday && entries.length < mealCount;
+  // 只有新记的、刚改过的那一顿还没估出来时才提示，已经估过的不闪
+  const pending = isToday ? entries.length < mealCount : entries.length < stored.length + changed;
 
   return (
     <Card
@@ -84,7 +87,7 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
         <p className="text-sm leading-relaxed text-muted">每记一顿饭，会按 FODMAP 给这顿打一个胀气分：0~3 不胀，4~6 有点胀，7~10 很胀。</p>
       ) : (
         <>
-          {(isToday || entries.length > 0) && <p className="text-[13px] text-muted">按 FODMAP 打分：0~3 不胀 · 4~6 有点胀 · 7~10 很胀</p>}
+          {(isToday || entries.length > 0 || changed > 0) && <p className="text-[13px] text-muted">按 FODMAP 打分：0~3 不胀 · 4~6 有点胀 · 7~10 很胀</p>}
           {entries.length > 0 && (
             <ul className="mt-2 divide-y divide-line">
               {entries.map((e) => (
@@ -94,7 +97,7 @@ export function BloatCard({ isToday, mealCount, stored, refreshKey, date, feel, 
           )}
           {pending &&
             (loading ? (
-              <p className="mt-2 animate-pulse text-sm font-medium">正在估算新记的一顿…</p>
+              <p className="mt-2 animate-pulse text-sm font-medium">正在估算{changed > 0 ? "刚改过的一顿" : "新记的一顿"}…</p>
             ) : failed ? (
               <p className="mt-2 text-sm text-muted">这次没估出来，过一会儿再打开首页试试。</p>
             ) : null)}

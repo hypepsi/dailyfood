@@ -59,13 +59,22 @@ export function getStoredBloat(user: User, date: string): BloatEntry[] {
   });
 }
 
+/** 估过以后又被改了的饭有几顿：过去某天有这样的饭时，卡片要去重估，不能留着旧分数 */
+export function countChangedBloat(user: User, date: string): number {
+  const meals = getConfirmedMeals(user, date);
+  const stored = storedFor(meals);
+  return meals.filter((m) => stored.has(m.id) && stored.get(m.id)!.dataHash !== bloatHash(m)).length;
+}
+
 /**
  * 当天每顿饭的胀气估算：每顿单独估、单独缓存。
  * 记了新的一顿只估新的那一顿，之前几顿的分数不会跟着变；改了某顿，只重估那一顿。
+ * onlyRated：只管以前估过的饭（改了的重估，从没估过的跳过），翻看过去某天时用，免得把老记录全估一遍。
  */
-export async function getBloatRatings(user: User, date: string): Promise<BloatEntry[]> {
-  const meals = getConfirmedMeals(user, date);
-  const stored = storedFor(meals);
+export async function getBloatRatings(user: User, date: string, opts: { onlyRated?: boolean } = {}): Promise<BloatEntry[]> {
+  const all = getConfirmedMeals(user, date);
+  const stored = storedFor(all);
+  const meals = all.filter((m) => !opts.onlyRated || stored.has(m.id));
   return Promise.all(
     meals.map(async (meal) => {
       const dataHash = bloatHash(meal);

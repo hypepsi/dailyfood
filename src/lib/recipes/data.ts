@@ -1,10 +1,11 @@
+import { CHINESE_RECIPES } from "./chinese";
 import type { IngredientKey } from "./ingredients";
 
 /** 早餐 / 正餐（午餐、晚餐都能吃）/ 加餐 */
 export const RECIPE_KINDS = ["breakfast", "main", "snack"] as const;
 export type RecipeKind = (typeof RECIPE_KINDS)[number];
 
-export const RECIPE_TAGS = ["训练日", "热乎", "甜口", "香辣", "快手", "能提前做"] as const;
+export const RECIPE_TAGS = ["中餐", "简单", "训练日", "热乎", "甜口", "香辣", "能提前做"] as const;
 export type RecipeTag = (typeof RECIPE_TAGS)[number];
 
 /** [食材, 一人份克数, 备注] */
@@ -33,7 +34,7 @@ export type Recipe = {
  * 食谱仓库。所有份量都是一人份、生重；热量由程序按食材表算，不手写。
  * 设计原则：每顿有肉蛋豆、有味道、有一点油和喜欢的东西；正餐午晚通用。
  */
-export const RECIPES: Recipe[] = [
+const FIRST_RECIPES: Recipe[] = [
   // ───────── 早餐 ─────────
   {
     id: "avocado-egg-toast",
@@ -41,7 +42,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "外脆里软的吐司、流心蛋黄和牛油果，像咖啡店的早午餐。",
     minutes: 10,
-    tags: ["快手"],
+    tags: ["简单"],
     components: [
       { name: "牛油果煎蛋吐司", ingredients: [["wholeWheatToast", 70], ["egg", 100], ["avocado", 25], ["cherryTomato", 60], ["oil", 2], ["blackPepper", 0.5], ["salt", 0.5]] },
       { name: "拿铁", ingredients: [["milk", 150], ["espresso", 40]] },
@@ -61,7 +62,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "像吃一碗冰淇淋圣代：浓稠酸奶、脆坚果、甜香蕉和蓝莓。",
     minutes: 5,
-    tags: ["甜口", "快手", "能提前做"],
+    tags: ["甜口", "简单", "能提前做"],
     components: [
       { name: "希腊酸奶燕麦碗", ingredients: [["greekYogurt", 130], ["oats", 35], ["milk", 60], ["banana", 50], ["blueberry", 60], ["almonds", 8], ["cinnamon", 0.5]] },
     ],
@@ -99,7 +100,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "一碗酸甜热汤面，冬天早上从胃暖到手。",
     minutes: 15,
-    tags: ["热乎"],
+    tags: ["中餐", "热乎"],
     components: [
       { name: "番茄鸡蛋青菜面", ingredients: [["driedNoodles", 60], ["egg", 100], ["tomato", 150], ["bokChoy", 80], ["oil", 5], ["soySauce", 5], ["scallion", 5], ["salt", 1]] },
     ],
@@ -117,7 +118,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "热乎的卷饼裹着拉丝芝士和嫩蛋，拿在手上就能吃。",
     minutes: 10,
-    tags: ["快手", "热乎"],
+    tags: ["简单", "热乎"],
     components: [
       { name: "鸡蛋芝士早餐卷", ingredients: [["tortilla", 45], ["egg", 100], ["cheeseSlice", 17], ["lettuce", 30], ["tomato", 40], ["oil", 3], ["blackPepper", 0.3]] },
       { name: "无糖豆浆", ingredients: [["soyMilk", 250]] },
@@ -193,7 +194,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "广式粥铺的味道，米粒开花、肉片嫩滑，配一块甜红薯。",
     minutes: 40,
-    tags: ["热乎", "能提前做"],
+    tags: ["中餐", "热乎", "能提前做"],
     components: [
       { name: "瘦肉青菜粥", ingredients: [["rawRice", 40], ["porkLean", 50], ["egg", 50], ["bokChoy", 50], ["ginger", 3], ["sesameOil", 2], ["starch", 2], ["salt", 1]] },
       { name: "烤红薯", ingredients: [["sweetPotato", 100]] },
@@ -212,7 +213,7 @@ export const RECIPES: Recipe[] = [
     kind: "breakfast",
     why: "有嚼劲的贝果夹热蛋和芝士，喜欢面包的人最开心。",
     minutes: 10,
-    tags: ["快手", "训练日"],
+    tags: ["简单", "训练日"],
     components: [
       { name: "贝果蛋芝士堡", ingredients: [["bagel", 85], ["egg", 50], ["cheeseSlice", 17], ["spinach", 30], ["oil", 2]] },
       { name: "拿铁", ingredients: [["milk", 120], ["espresso", 40]] },
@@ -295,7 +296,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "酸甜浓郁的番茄汤底配滑溜米线，一碗下去全身都暖了。",
     minutes: 25,
-    tags: ["热乎"],
+    tags: ["中餐", "热乎"],
     components: [
       { name: "番茄牛肉米线", ingredients: [["riceNoodles", 70], ["beef", 90], ["tomato", 200], ["enoki", 50], ["bokChoy", 60], ["ketchup", 10], ["oil", 5], ["soySauce", 5], ["starch", 2], ["salt", 1]] },
     ],
@@ -356,7 +357,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "油润的三文鱼、绵密牛油果和脆黄瓜，餐厅轻食的享受。",
     minutes: 20,
-    tags: ["快手"],
+    tags: ["简单"],
     components: [
       { name: "香煎三文鱼", ingredients: [["salmon", 100], ["soySauce", 6], ["honey", 3], ["blackPepper", 0.3]] },
       { name: "米饭", ingredients: [["rice", 130]] },
@@ -416,7 +417,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "嫩到会晃的滑蛋包着弹牙虾仁，港式茶餐厅的味道。",
     minutes: 15,
-    tags: ["快手"],
+    tags: ["简单"],
     components: [
       { name: "虾仁滑蛋", ingredients: [["shrimp", 120], ["egg", 100], ["starch", 3], ["oil", 5], ["scallion", 5], ["salt", 1]] },
       { name: "米饭", ingredients: [["rice", 150]] },
@@ -459,7 +460,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "浓浓的番茄汤汁泡饭，热乎乎一大锅，吃完很踏实。",
     minutes: 25,
-    tags: ["热乎"],
+    tags: ["中餐", "热乎"],
     components: [
       { name: "番茄牛肉锅", ingredients: [["beef", 100], ["tomato", 250], ["ketchup", 15], ["tofu", 100], ["napa", 100], ["enoki", 50], ["konjac", 100], ["oil", 5], ["scallion", 5], ["salt", 1]] },
       { name: "米饭", ingredients: [["rice", 100]] },
@@ -498,7 +499,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "黑胡椒的辛香配嫩牛肉，铁板烧的味道。",
     minutes: 20,
-    tags: ["香辣"],
+    tags: ["中餐", "香辣"],
     components: [
       { name: "黑椒牛柳", ingredients: [["beef", 120], ["bellPepper", 80], ["onion", 30], ["oysterSauce", 8], ["soySauce", 5], ["blackPepper", 2], ["starch", 3], ["oil", 6]] },
       { name: "杂粮饭", ingredients: [["mixedRice", 130]] },
@@ -519,7 +520,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "麻、辣、香一样不少，馋重口味时就吃它。",
     minutes: 30,
-    tags: ["香辣"],
+    tags: ["中餐", "香辣"],
     components: [
       { name: "麻辣香锅", ingredients: [["shrimp", 80], ["driedTofu", 60], ["potato", 100], ["broccoli", 80], ["enoki", 50], ["konjac", 80], ["beanSprouts", 80], ["doubanjiang", 10], ["oil", 10], ["sichuanPepper", 1], ["driedChili", 2], ["ginger", 3], ["sugar", 2], ["sesameOil", 1]] },
       { name: "米饭", ingredients: [["rice", 100]] },
@@ -540,7 +541,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "酸辣开胃的金黄汤底，牛肉嫩、金针菇吸满汤。",
     minutes: 20,
-    tags: ["香辣", "热乎"],
+    tags: ["中餐", "香辣", "热乎"],
     components: [
       { name: "金汤酸辣牛肉", ingredients: [["beef", 100], ["enoki", 80], ["tofu", 80], ["konjac", 100], ["tomato", 100], ["pumpkin", 80], ["vinegar", 10], ["driedChili", 1], ["oil", 5], ["starch", 2], ["salt", 1]] },
       { name: "米饭", ingredients: [["rice", 100]] },
@@ -559,7 +560,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "一碗清甜的热汤和弹嫩的丸子，吃完很舒服、不撑。",
     minutes: 30,
-    tags: ["热乎", "能提前做"],
+    tags: ["中餐", "热乎", "能提前做"],
     components: [
       { name: "冬瓜鸡肉丸汤", ingredients: [["chickenBreast", 130], ["egg", 25], ["starch", 5], ["winterMelon", 200], ["ginger", 3], ["scallion", 5], ["sesameOil", 2], ["salt", 1.5]] },
       { name: "煮玉米", ingredients: [["corn", 150]] },
@@ -619,7 +620,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "拉丝芝士、番茄酱和烤鸡，想吃披萨的时候不用忍。",
     minutes: 20,
-    tags: ["快手"],
+    tags: ["简单"],
     components: [
       { name: "薄底鸡肉披萨", ingredients: [["tortilla", 45], ["ketchup", 15], ["mozzarella", 35], ["chickenBreast", 80], ["bellPepper", 40], ["corn", 30], ["blackPepper", 0.3], ["salt", 0.3]] },
       { name: "生菜番茄沙拉", ingredients: [["lettuce", 60], ["cherryTomato", 60], ["oil", 2], ["vinegar", 5]] },
@@ -638,7 +639,7 @@ export const RECIPES: Recipe[] = [
     kind: "main",
     why: "酱香浓郁的老北京味道，黄瓜丝清爽解腻。",
     minutes: 25,
-    tags: ["训练日"],
+    tags: ["中餐", "训练日"],
     components: [
       { name: "鸡肉炸酱面", ingredients: [["driedNoodles", 75], ["chickenBreast", 100], ["doubanjiang", 12], ["sugar", 3], ["oil", 6], ["cucumber", 80], ["beanSprouts", 60], ["carrot", 30], ["scallion", 5]] },
     ],
@@ -659,7 +660,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "运动前一个小时吃，有劲又不撑。",
     minutes: 2,
-    tags: ["训练日", "快手", "甜口"],
+    tags: ["训练日", "简单", "甜口"],
     components: [{ name: "香蕉希腊酸奶", ingredients: [["banana", 100], ["greekYogurt", 100]] }],
     steps: ["香蕉切片放在希腊酸奶上就好。", "想更甜可以把香蕉压成泥拌进酸奶里。"],
   },
@@ -669,7 +670,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "下午或晚上捧一杯热巧克力，馋甜的时候最管用。",
     minutes: 5,
-    tags: ["甜口", "热乎", "快手"],
+    tags: ["甜口", "热乎", "简单"],
     components: [{ name: "热可可", ingredients: [["milk", 200], ["cocoa", 8], ["honey", 6]] }],
     steps: ["可可粉和蜂蜜放进杯子，先倒 2 勺热牛奶调成没有颗粒的糊。", "再倒入剩下的牛奶，微波加热 1 分半，搅匀。"],
     tips: ["加一小撮盐，巧克力味会更浓。"],
@@ -680,7 +681,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "两小块黑巧配一把坚果，慢慢吃，嘴巴很满足。",
     minutes: 1,
-    tags: ["甜口", "快手"],
+    tags: ["甜口", "简单"],
     components: [{ name: "黑巧克力巴旦木", ingredients: [["darkChocolate", 15], ["almonds", 10]] }],
     steps: ["掰两小块黑巧克力，配 8~9 颗巴旦木。", "放进小碟子里坐下来慢慢吃，不要拿着整包吃。"],
   },
@@ -690,7 +691,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "一层酸奶一层草莓，好看又好吃。",
     minutes: 3,
-    tags: ["甜口", "快手", "能提前做"],
+    tags: ["甜口", "简单", "能提前做"],
     components: [{ name: "草莓酸奶杯", ingredients: [["yogurt", 150], ["strawberry", 100], ["oats", 10]] }],
     steps: ["草莓切块。", "杯子里一层酸奶、一层草莓，最上面撒燕麦片增加脆感。"],
   },
@@ -700,7 +701,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "香浓花生酱配香蕉，运动后补充正合适。",
     minutes: 5,
-    tags: ["训练日", "甜口", "快手"],
+    tags: ["训练日", "甜口", "简单"],
     components: [{ name: "花生酱香蕉吐司", ingredients: [["wholeWheatToast", 35], ["peanutButter", 8], ["banana", 50]] }],
     steps: ["吐司烤脆，薄薄抹一层花生酱（约 1.5 小勺）。", "香蕉切片铺满吐司。"],
   },
@@ -724,7 +725,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "咸香带一点辣，嘴馋想吃零食时用它代替薯片。",
     minutes: 5,
-    tags: ["香辣", "快手"],
+    tags: ["中餐", "香辣", "简单"],
     components: [{ name: "凉拌豆干黄瓜", ingredients: [["driedTofu", 60], ["cucumber", 100], ["soySauce", 5], ["vinegar", 5], ["sesameOil", 1], ["chiliFlakes", 0.5]] }],
     steps: ["豆干切条，开水烫 1 分钟，捞出放凉。", "黄瓜拍碎切段。", "加生抽、醋、辣椒面和几滴香油拌匀。"],
   },
@@ -734,7 +735,7 @@ export const RECIPES: Recipe[] = [
     kind: "snack",
     why: "香甜软糯的红薯配热牛奶，饱腹又暖和。",
     minutes: 8,
-    tags: ["训练日", "热乎"],
+    tags: ["中餐", "训练日", "热乎"],
     components: [{ name: "烤红薯热牛奶", ingredients: [["sweetPotato", 150], ["milk", 150]] }],
     steps: ["红薯洗净，微波高火 4~5 分钟（中途翻面），用筷子能戳穿就好。", "牛奶微波 1 分钟到温热。"],
   },
@@ -749,5 +750,8 @@ export const RECIPES: Recipe[] = [
     steps: ["鸡蛋冷水下锅，水开后再煮 8 分钟，捞出泡凉水。", "猕猴桃对半切开，用勺子挖着吃。"],
   },
 ];
+
+/** 全部套餐：第一批（各国口味）+ 家常中餐和简单的 */
+export const RECIPES: Recipe[] = [...FIRST_RECIPES, ...CHINESE_RECIPES];
 
 export const RECIPE_KIND_LABELS: Record<RecipeKind, string> = { breakfast: "早餐", main: "正餐", snack: "加餐" };

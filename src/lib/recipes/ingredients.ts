@@ -39,6 +39,8 @@ export const INGREDIENTS = {
   salmon: { name: "三文鱼", kcal: 200, protein: 20, carbs: 0, fat: 13, group: "肉蛋水产" },
   whiteFish: { name: "龙利鱼柳", kcal: 85, protein: 17, carbs: 0, fat: 1.8, group: "肉蛋水产" },
   tuna: { name: "水浸金枪鱼罐头", kcal: 110, protein: 25, carbs: 0, fat: 1, group: "肉蛋水产" },
+  porkMince: { name: "瘦猪肉馅", kcal: 160, protein: 19, carbs: 0, fat: 9, group: "肉蛋水产" },
+  seaBass: { name: "鲈鱼（净肉）", kcal: 105, protein: 18.6, carbs: 0, fat: 3.4, group: "肉蛋水产" },
 
   // 蔬菜菌菇
   broccoli: { name: "西兰花", kcal: 34, protein: 2.8, carbs: 7, fat: 0.4, group: "蔬菜菌菇" },
@@ -59,6 +61,14 @@ export const INGREDIENTS = {
   shiitake: { name: "鲜香菇", kcal: 34, protein: 2.2, carbs: 6.8, fat: 0.5, group: "蔬菜菌菇", bloat: "糖醇" },
   winterMelon: { name: "冬瓜", kcal: 12, protein: 0.4, carbs: 2.6, fat: 0.2, group: "蔬菜菌菇" },
   konjac: { name: "魔芋丝", kcal: 10, protein: 0, carbs: 3, fat: 0, group: "蔬菜菌菇" },
+  cabbage: { name: "圆白菜", kcal: 24, protein: 1.5, carbs: 4.6, fat: 0.2, group: "蔬菜菌菇" },
+  greenBeans: { name: "四季豆", kcal: 31, protein: 2, carbs: 7, fat: 0.2, group: "蔬菜菌菇" },
+  woodEar: { name: "木耳（泡发）", kcal: 27, protein: 1.5, carbs: 6, fat: 0.2, group: "蔬菜菌菇" },
+  chives: { name: "韭菜", kcal: 29, protein: 2.4, carbs: 4.6, fat: 0.4, group: "蔬菜菌菇" },
+  cilantro: { name: "香菜", kcal: 31, protein: 2, carbs: 6, fat: 0.5, group: "蔬菜菌菇" },
+  chiliPepper: { name: "螺丝椒（微辣）", kcal: 27, protein: 1.3, carbs: 6, fat: 0.3, group: "蔬菜菌菇" },
+  pickledCabbage: { name: "酸菜", kcal: 15, protein: 1.1, carbs: 2.4, fat: 0.2, group: "蔬菜菌菇" },
+  yam: { name: "山药", kcal: 57, protein: 1.9, carbs: 12.4, fat: 0.2, group: "蔬菜菌菇" },
   onion: { name: "洋葱", kcal: 40, protein: 1.1, carbs: 9.3, fat: 0.1, group: "蔬菜菌菇", bloat: "果聚糖" },
   garlic: { name: "大蒜", kcal: 149, protein: 6.4, carbs: 33, fat: 0.5, group: "蔬菜菌菇", bloat: "果聚糖" },
   scallion: { name: "葱绿", kcal: 30, protein: 1.8, carbs: 7, fat: 0.2, group: "蔬菜菌菇" },
@@ -78,6 +88,7 @@ export const INGREDIENTS = {
   orange: { name: "橙子", kcal: 47, protein: 0.9, carbs: 11.5, fat: 0.1, group: "水果" },
   avocado: { name: "牛油果", kcal: 160, protein: 2, carbs: 8.5, fat: 14.7, group: "水果", bloat: "糖醇" },
   lemon: { name: "柠檬", kcal: 30, protein: 1, carbs: 9, fat: 0.3, group: "水果", piece: { grams: 60, unit: "个" } },
+  pear: { name: "雪梨", kcal: 50, protein: 0.4, carbs: 13, fat: 0.1, group: "水果", bloat: "果糖" },
 
   // 主食
   rice: { name: "米饭（熟）", kcal: 116, protein: 2.6, carbs: 25.9, fat: 0.3, group: "主食" },
@@ -91,6 +102,12 @@ export const INGREDIENTS = {
   pasta: { name: "意大利面（干）", kcal: 350, protein: 12.5, carbs: 71, fat: 1.5, group: "主食", bloat: "果聚糖" },
   riceNoodles: { name: "干米线", kcal: 350, protein: 6, carbs: 80, fat: 0.6, group: "主食" },
   udon: { name: "乌冬面（袋装）", kcal: 125, protein: 3.2, carbs: 26, fat: 0.4, group: "主食", bloat: "果聚糖" },
+  millet: { name: "小米", kcal: 361, protein: 9, carbs: 75, fat: 3.1, group: "主食" },
+  flour: { name: "面粉", kcal: 350, protein: 11, carbs: 73, fat: 1.5, group: "主食", bloat: "果聚糖" },
+  mantou: { name: "馒头", kcal: 223, protein: 7, carbs: 47, fat: 1.1, group: "主食", piece: { grams: 100, unit: "个" }, bloat: "果聚糖" },
+  baozi: { name: "肉包子", kcal: 230, protein: 8.5, carbs: 32, fat: 7.5, group: "主食", piece: { grams: 90, unit: "个" }, bloat: "果聚糖" },
+  dumplings: { name: "速冻水饺（猪肉白菜）", kcal: 230, protein: 9, carbs: 28, fat: 9, group: "主食", piece: { grams: 20, unit: "个" }, bloat: "果聚糖" },
+  vermicelli: { name: "粉丝（干）", kcal: 340, protein: 0.5, carbs: 84, fat: 0.2, group: "主食" },
 
   // 奶和豆制品
   milk: { name: "牛奶", kcal: 65, protein: 3.2, carbs: 4.8, fat: 3.6, group: "奶和豆制品", liquid: true, bloat: "乳糖" },
@@ -102,6 +119,7 @@ export const INGREDIENTS = {
   butter: { name: "黄油", kcal: 717, protein: 0.9, carbs: 0.1, fat: 81, group: "奶和豆制品", spoon: 5 },
   tofu: { name: "北豆腐", kcal: 98, protein: 12.2, carbs: 2, fat: 4.8, group: "奶和豆制品" },
   driedTofu: { name: "豆干", kcal: 140, protein: 16, carbs: 10, fat: 4, group: "奶和豆制品" },
+  tofuSkin: { name: "千张（豆腐皮）", kcal: 260, protein: 24.5, carbs: 5.5, fat: 16, group: "奶和豆制品" },
 
   // 调料干货
   oil: { name: "食用油", kcal: 899, protein: 0, carbs: 0, fat: 99.9, group: "调料干货", spoon: 4.5, liquid: true },
@@ -124,6 +142,10 @@ export const INGREDIENTS = {
   sesamePaste: { name: "芝麻酱", kcal: 630, protein: 19, carbs: 22, fat: 52, group: "调料干货", spoon: 5 },
   peanutButter: { name: "花生酱", kcal: 590, protein: 25, carbs: 20, fat: 50, group: "调料干货", spoon: 5 },
   almonds: { name: "巴旦木（原味）", kcal: 580, protein: 21, carbs: 20, fat: 50, group: "调料干货" },
+  peanuts: { name: "熟花生米", kcal: 590, protein: 25, carbs: 16, fat: 49, group: "调料干货" },
+  tremella: { name: "银耳（干）", kcal: 261, protein: 10, carbs: 67, fat: 1.4, group: "调料干货" },
+  goji: { name: "枸杞", kcal: 258, protein: 13.9, carbs: 64, fat: 1.5, group: "调料干货" },
+  starAnise: { name: "八角", kcal: 0, protein: 0, carbs: 0, fat: 0, group: "调料干货" },
   darkChocolate: { name: "85% 黑巧克力", kcal: 590, protein: 9, carbs: 30, fat: 47, group: "调料干货" },
   cocoa: { name: "无糖可可粉", kcal: 230, protein: 20, carbs: 58, fat: 14, group: "调料干货", spoon: 2.5 },
   seaweed: { name: "海苔", kcal: 250, protein: 40, carbs: 40, fat: 1.5, group: "调料干货" },

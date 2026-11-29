@@ -276,6 +276,21 @@ export const foodChecks = sqliteTable(
   (t) => [uniqueIndex("food_checks_user_idx").on(t.userId)],
 );
 
+/** 食谱页的按天安排：哪天是不是训练日、每顿选了哪个套餐、几个人吃（JSON） */
+export const mealPlans = sqliteTable(
+  "meal_plans",
+  {
+    id: id(),
+    userId: userId(),
+    localDate: text("local_date").notNull(),
+    training: integer("training", { mode: "boolean" }).notNull().default(false),
+    /** { breakfast: { recipeId, people, mealId? }, ... }，已经过程序校验 */
+    meals: text("meals").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("meal_plans_user_date_idx").on(t.userId, t.localDate)],
+);
+
 export const aiUsage = sqliteTable(
   "ai_usage",
   {

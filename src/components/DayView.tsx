@@ -140,7 +140,7 @@ export function DayView({ user, date, today }: { user: User; date: string; today
         </Link>
       ))}
 
-      {/* 卡片顺序跟着一天里的使用顺序走：先看还能吃多少 → 看 AI 怎么说 → 记录和修正饮食 → 血糖盘点 → 胀气 → 录运动 → 看热量差 → 体重 */}
+      {/* 卡片顺序：先看还能吃多少、热量差 → 蛋白质 → 看 AI 怎么说 → 记录和修正饮食 → 血糖盘点 → 胀气 → 录运动 → 体重 */}
 
       <Card icon={Flame} title="热量" action={{ href: "/trends", label: "历史", icon: History }}>
         <BigStat
@@ -167,6 +167,8 @@ export function DayView({ user, date, today }: { user: User; date: string; today
           ]}
         />
       </Card>
+
+      <DeficitCard summary={deficit} isToday={isToday} />
 
       <Card icon={Egg} title="蛋白质">
         <BigStat label={proteinDone ? "已达标" : "还差"} value={`${Math.round(proteinDone ? totals.proteinG : day.proteinRemaining)}`} unit="g" />
@@ -216,8 +218,6 @@ export function DayView({ user, date, today }: { user: User; date: string; today
         entry={activity}
         estimateBasis={energy ? `基础代谢 ${energy.bmr} × 活动系数 ${ACTIVITY[user.activityLevel].factor}` : ""}
       />
-
-      <DeficitCard summary={deficit} isToday={isToday} />
 
       <Card icon={Scale} title="体重与体脂" action={{ href: "/weight", label: "历史", icon: History }}>
         {weight.latestKg === null ? (

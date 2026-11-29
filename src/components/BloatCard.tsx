@@ -119,7 +119,7 @@ export function BloatCard({ isToday, mealCount, stored, changed, refreshKey, dat
               ))}
             </div>
             {feelError && <p className="mt-2 text-sm text-warn">{feelError}</p>}
-            <Link href="/review" className="mt-3 flex items-center text-[13px] font-medium text-muted transition-colors hover:text-accent active:text-ink">
+            <Link href="/recipes#bloat" className="mt-3 flex items-center text-[13px] font-medium text-muted transition-colors hover:text-accent active:text-ink">
               <span className="flex-1">{hint}</span>
               <ChevronRight size={16} />
             </Link>

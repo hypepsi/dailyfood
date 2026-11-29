@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Camera, ClipboardCheck, Images, Mic, PencilLine, Scale } from "lucide-react";
+import { Camera, ChefHat, Images, Mic, PencilLine, Scale } from "lucide-react";
 import { useCapture } from "./CaptureProvider";
 
 type Props = {
@@ -40,9 +40,9 @@ export function CaptureActions({ date, isToday }: Props) {
           <PencilLine size={16} className="text-accent" />
           手动记录
         </Link>
-        <Link href="/review" className="btn-secondary">
-          <ClipboardCheck size={16} className="text-accent" />
-          AI 分析
+        <Link href="/recipes" className="btn-secondary">
+          <ChefHat size={16} className="text-accent" />
+          食谱
         </Link>
       </div>
     </div>

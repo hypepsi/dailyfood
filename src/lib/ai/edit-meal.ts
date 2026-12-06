@@ -6,6 +6,7 @@ import { shortName, shortQuantity } from "@/lib/food-text";
 import { round1 } from "@/lib/nutrition";
 import { callModel, type AiContent } from "./client";
 import { MEAL_EDIT, withEstimateStyle } from "./prompts";
+import { withUsualPortions } from "./analyze-meal";
 
 const ACTIONS = ["update", "add", "remove", "portion"] as const;
 
@@ -154,7 +155,7 @@ export async function editMeal(user: User, items: CurrentItem[], statement: stri
   const output = await callModel({
     user,
     kind: "edit",
-    instructions: withEstimateStyle(MEAL_EDIT, user.estimateStyle),
+    instructions: withUsualPortions(withEstimateStyle(MEAL_EDIT, user.estimateStyle), user),
     input: [
       {
         role: "user",

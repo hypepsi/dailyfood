@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors";
 import { log } from "@/lib/logger";
 import { shortName, shortQuantity } from "@/lib/food-text";
 import { round1 } from "@/lib/nutrition";
+import { usualPortionsPrompt } from "@/services/portions";
 import type { ItemInput } from "@/services/meals";
 import { callModel, type AiContent } from "./client";
 import { MEAL_ANALYSIS, withEstimateStyle } from "./prompts";
@@ -167,6 +168,17 @@ export type AnalyzeInput = {
   answers?: { question: string; answer: string }[];
 };
 
+/** 在提示词末尾附上这位用户常吃食物的真实份量；查不到也不影响估算 */
+export function withUsualPortions(instructions: string, user: User): string {
+  let extra = "";
+  try {
+    extra = usualPortionsPrompt(user);
+  } catch (err) {
+    log.error("usual portions failed", err);
+  }
+  return extra ? `${instructions}\n\n${extra}` : instructions;
+}
+
 export async function analyzeMeal(user: User, input: AnalyzeInput): Promise<MealEstimate> {
   const content: AiContent[] = [];
   const images = input.images ?? [];
@@ -186,7 +198,7 @@ export async function analyzeMeal(user: User, input: AnalyzeInput): Promise<Meal
   const output = await callModel({
     user,
     kind: "analyze",
-    instructions: withEstimateStyle(MEAL_ANALYSIS, user.estimateStyle),
+    instructions: withUsualPortions(withEstimateStyle(MEAL_ANALYSIS, user.estimateStyle), user),
     input: [{ role: "user", content }],
     jsonSchema: { name: "meal_estimate", schema: JSON_SCHEMA },
     maxOutputTokens: 3000,

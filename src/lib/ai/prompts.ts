@@ -13,7 +13,7 @@ import type { EstimateStyle } from "@/db/schema";
  * 4. 修改识别类提示词后要升版本号：版本号会随 AI 原始估算一起存档，便于日后追溯。
  */
 
-export const MEAL_PROMPT_VERSION = "meal-v13";
+export const MEAL_PROMPT_VERSION = "meal-v14";
 
 /** 估算一样食物时的规则；识别和修改两处共用，保证口径一致 */
 const ESTIMATION_RULES = `【怎么估算】

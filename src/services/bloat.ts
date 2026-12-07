@@ -7,6 +7,7 @@ import { writeBloatRating, type BloatRating } from "@/lib/ai/bloat";
 import type { FoodVerdicts } from "@/lib/ai/food";
 import { analyzeBloat, type BloatDay, type BloatFindings, type FoodFinding } from "@/lib/bloat";
 import { badRequest } from "@/lib/errors";
+import { BLOAT_ENABLED } from "@/lib/features";
 import { foodCheckIsStale, mergeFrequentFoods, type FrequentFood, type RawFood } from "@/lib/frequent-foods";
 import { log } from "@/lib/logger";
 import { MEAL_LABELS } from "@/lib/nutrition";
@@ -80,6 +81,8 @@ export async function getBloatRatings(user: User, date: string, opts: { onlyRate
       const dataHash = bloatHash(meal);
       const row = stored.get(meal.id);
       if (row?.dataHash === dataHash) return toEntry(meal, user.timezone, JSON.parse(row.content) as BloatRating);
+      // 胀气暂停：不再调用 AI，没估过或改过的这顿不给分
+      if (!BLOAT_ENABLED) return toEntry(meal, user.timezone, null);
       try {
         const rating = await writeBloatRating(user, renderGlucoseData([meal], user.timezone));
         const values = { mealId: meal.id, dataHash, content: JSON.stringify(rating), createdAt: Date.now() };
@@ -173,6 +176,6 @@ export function getStoredBloatOverview(user: User, today: string, now = Date.now
 export async function getBloatOverview(user: User, today: string, now = Date.now()): Promise<BloatOverview> {
   const raw = getRawFrequentFoods(user, today);
   const saved = loadFoodVerdicts(user);
-  const verdicts = foodCheckIsStale(raw, saved, now) ? await refreshFoodVerdicts(user, raw, now) : (saved?.verdicts ?? null);
+  const verdicts = BLOAT_ENABLED && foodCheckIsStale(raw, saved, now) ? await refreshFoodVerdicts(user, raw, now) : (saved?.verdicts ?? null);
   return buildOverview(user, today, raw, verdicts, false);
 }

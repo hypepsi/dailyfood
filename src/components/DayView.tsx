@@ -6,6 +6,7 @@ import { kgToJin, rollingAverage } from "@/lib/weight";
 import { getDailyTotals, getPendingDrafts } from "@/services/meals";
 import { getDailySeries, getLatestBodyFat } from "@/services/metrics";
 import { FINDINGS_MIN_DAYS } from "@/lib/bloat";
+import { BLOAT_ENABLED } from "@/lib/features";
 import { ACTIVITY } from "@/lib/goals";
 import { getActivities } from "@/services/activity";
 import { countChangedBloat, getBloatFeel, getStoredBloat, getStoredBloatOverview } from "@/services/bloat";
@@ -55,13 +56,16 @@ export function DayView({ user, date, today }: { user: User; date: string; today
   const activity = getActivities(user, date, date).get(date) ?? null;
   const { energy } = getEnergy(user, today);
   const glucose = glucoseStatus(day.meals, isToday, Date.now(), user.timezone);
-  const { findings } = getStoredBloatOverview(user, today);
-  const topSuspect = findings.foods.find((f) => f.verdict === "suspect");
-  const bloatHint = !findings.ready
-    ? `已对照 ${findings.days} 天，满 ${FINDINGS_MIN_DAYS} 天开始找你的易胀气食物`
-    : topSuspect
-      ? `目前嫌疑最大：${topSuspect.food}`
-      : `看这 ${findings.days} 天的对照结果`;
+  // 胀气暂停时不查，省一次数据库统计
+  const findings = BLOAT_ENABLED ? getStoredBloatOverview(user, today).findings : null;
+  const topSuspect = findings?.foods.find((f) => f.verdict === "suspect");
+  const bloatHint = !findings
+    ? ""
+    : !findings.ready
+      ? `已对照 ${findings.days} 天，满 ${FINDINGS_MIN_DAYS} 天开始找你的易胀气食物`
+      : topSuspect
+        ? `目前嫌疑最大：${topSuspect.food}`
+        : `看这 ${findings.days} 天的对照结果`;
   // 用 7 日平均判断有没有到目标体重：单次称重会上下跳，平均到了才算真的到了
   const reachedGoal = weight.avg7Kg !== null && goals.targetWeightKg !== null && weight.avg7Kg <= goals.targetWeightKg && ["slow", "steady", "fast"].includes(user.goalPace);
   // 热量卡片的三种颜色（目标本身不变，只是换一种说法和颜色）：
@@ -197,18 +201,20 @@ export function DayView({ user, date, today }: { user: User; date: string; today
         refreshKey={day.meals.map((m) => `${m.id}:${m.updatedAt}`).join(",")}
       />
 
-      <BloatCard
-        // 记了新的、改了哪顿都重新装一次：改过的那顿旧分数马上撤掉，等新的估出来
-        key={`bloat:${date}:${mealsKey}`}
-        isToday={isToday}
-        mealCount={day.meals.length}
-        stored={getStoredBloat(user, date)}
-        changed={countChangedBloat(user, date)}
-        date={date}
-        feel={getBloatFeel(user, date)}
-        hint={bloatHint}
-        refreshKey={mealsKey}
-      />
+      {BLOAT_ENABLED && (
+        <BloatCard
+          // 记了新的、改了哪顿都重新装一次：改过的那顿旧分数马上撤掉，等新的估出来
+          key={`bloat:${date}:${mealsKey}`}
+          isToday={isToday}
+          mealCount={day.meals.length}
+          stored={getStoredBloat(user, date)}
+          changed={countChangedBloat(user, date)}
+          date={date}
+          feel={getBloatFeel(user, date)}
+          hint={bloatHint}
+          refreshKey={mealsKey}
+        />
+      )}
 
       <ActivityCard
         key={`${date}:${activity?.kcal ?? ""}`}

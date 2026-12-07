@@ -2,6 +2,7 @@ import { AskFoodCard } from "@/components/AskFoodCard";
 import { BloatFindingsCard } from "@/components/BloatFindingsCard";
 import { PlanBoard } from "@/components/PlanBoard";
 import { RecipeLibrary } from "@/components/RecipeLibrary";
+import { BLOAT_ENABLED } from "@/lib/features";
 import { requireUser } from "@/lib/session";
 import { getStoredBloatOverview } from "@/services/bloat";
 import { goalsForDate } from "@/services/profile";
@@ -20,9 +21,11 @@ export default async function RecipesPage() {
       <RecipeLibrary />
       <h2 className="px-1 pt-3 text-[13px] font-bold text-muted">AI 小帮手</h2>
       <AskFoodCard />
-      <div id="bloat" className="scroll-mt-4">
-        <BloatFindingsCard initial={getStoredBloatOverview(user, today)} />
-      </div>
+      {BLOAT_ENABLED && (
+        <div id="bloat" className="scroll-mt-4">
+          <BloatFindingsCard initial={getStoredBloatOverview(user, today)} />
+        </div>
+      )}
     </div>
   );
 }
